@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GLAIRE — SONANCE STUDIO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ====== RESET ====== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: #333 #050505;
+    }
+
+    body {
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      background: #050505;
+      color: #dedede;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
+
+    /* ====== CUSTOM CURSOR ====== */
+    .cursor-dot {
+      width: 8px; height: 8px;
+      background: #fff;
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 10000;
+      transition: transform 0.1s ease;
+      mix-blend-mode: difference;
+    }
+    .cursor-ring {
+      width: 40px; height: 40px;
+      border: 1.5px solid rgba(255,255,255,0.4);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transition: width 0.3s ease, height 0.3s ease, border-color 0.3s ease;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: difference;
+    }
+
+    /* ====== LOADING SCREEN ====== */
+    .loader {
+      position: fixed;
+      inset: 0;
+      background: #050505;
+      z-index: 50000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s ease;
+    }
+    .loader.hidden { opacity: 0; visibility: hidden; }
+    .loader-text {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      color: #fff;
+    }
+    .loader-text span {
+      display: inline-block;
+      animation: loaderChar 0.6s ease forwards;
+      opacity: 0;
+      transform: translateY(100%);
+    }
+    @keyframes loaderChar {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ====== GRAIN OVERLAY ====== */
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9000;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 128px;
+    }
+
+    /* ====== NAVBAR ====== */
+    .navbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 40px;
+      mix-blend-mode: difference;
+    }
+    .nav-logo {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #fff;
+    }
+    .nav-logo span:last-child { opacity: 0.5; }
+    .nav-menu-btn {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #fff;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px 0;
+      position: relative;
+    }
+    .nav-menu-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 4px; left: 0;
+      width: 0; height: 1px;
+      background: #fff;
+      transition: width 0.3s ease;
+    }
+    .nav-menu-btn:hover::after { width: 100%; }
+
+    /* ====== MENU OVERLAY ====== */
+    .menu-overlay {
+      position: fixed;
+      inset: 0;
+      background: #050505;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .menu-overlay.active { opacity: 1; pointer-events: all; }
+    .menu-overlay .close-btn {
+      position: absolute;
+      top: 20px; right: 40px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #fff;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+    .menu-overlay .menu-logo {
+      position: absolute;
+      top: 20px; left: 40px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #fff;
+    }
+    .menu-overlay .menu-logo span:last-child { opacity: 0.5; }
+    .menu-links { list-style: none; text-align: center; }
+    .menu-links li { overflow: hidden; }
+    .menu-links a {
+      display: block;
+      font-size: clamp(36px, 6vw, 72px);
+      font-weight: 700;
+      letter-spacing: -1px;
+      text-transform: uppercase;
+      line-height: 1.2;
+      padding: 8px 0;
+      transform: translateY(100%);
+      transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      transition-delay: calc(var(--i) * 0.08s);
+    }
+    .menu-overlay.active .menu-links a { transform: translateY(0); }
+    .menu-links a:hover { opacity: 0.5; }
+
+    /* ====== HERO SECTION — Scroll-driven shrink ====== */
+    .hero-outer {
+      position: relative;
+      height: 180vh; /* extra scroll room for the shrink animation */
+      background: #050505;
+    }
+    .hero {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2; /* stack above the 3D text behind */
+    }
+    .hero-image-wrapper {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 0px;
+      will-change: transform, border-radius;
+      transition: border-radius 0s linear;
+      transform-origin: center center;
+    }
+    .hero-image-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transform: scale(1.05);
+      transition: transform 8s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+    .hero.loaded .hero-image-wrapper img {
+      transform: scale(1);
+    }
+    /* Dark gradient overlay for readability */
+    .hero-image-wrapper::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(5,5,5,0.3) 0%, rgba(5,5,5,0.05) 30%, rgba(5,5,5,0.05) 60%, rgba(5,5,5,0.5) 100%);
+      pointer-events: none;
+      border-radius: inherit;
+    }
+
+    .hero-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0;
+      z-index: 3;
+    }
+
+    /* GLAIRE title */
+    .hero-title {
+      text-align: center;
+      padding-top: 60px;
+    }
+    .hero-title h1 {
+      font-size: clamp(80px, 15vw, 220px);
+      font-weight: 800;
+      letter-spacing: -4px;
+      line-height: 0.9;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.85);
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 1s ease 0.3s, transform 1s cubic-bezier(0.4, 0, 0.2, 1) 0.3s;
+    }
+    .hero.loaded .hero-title h1 {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Project details overlaid on hero */
+    .hero-details {
+      padding: 0 40px 60px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hero-detail-row {
+      display: flex;
+      align-items: baseline;
+      gap: 32px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .hero.loaded .hero-detail-row {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .hero.loaded .hero-detail-row:nth-child(1) { transition-delay: 0.6s; }
+    .hero.loaded .hero-detail-row:nth-child(2) { transition-delay: 0.75s; }
+    .hero.loaded .hero-detail-row:nth-child(3) { transition-delay: 0.9s; }
+
+    .hero-detail-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.45);
+      min-width: 160px;
+    }
+    .hero-detail-value {
+      font-size: 14px;
+      font-weight: 400;
+      color: rgba(255,255,255,0.7);
+      letter-spacing: 0.3px;
+    }
+
+    /* Corner crosses on hero */
+    .hero-crosses {
+      position: absolute;
+      bottom: 20px;
+      left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .cross {
+      font-size: 14px;
+      color: rgba(255,255,255,0.2);
+      font-weight: 300;
+    }
+
+    /* ====== HERO MARQUEE OVERLAY ====== */
+    .hero-marquee {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      overflow: hidden;
+      pointer-events: auto;
+      cursor: default;
+      opacity: 0;
+      transition: opacity 1.2s ease 0.5s;
+    }
+    .hero.loaded .hero-marquee {
+      opacity: 1;
+    }
+    .hero-marquee .marquee-wrapper {
+      overflow: hidden;
+      width: 100%;
+      white-space: nowrap;
+    }
+    .hero-marquee .marquee-track {
+      display: inline-flex;
+      animation: marqueeScroll var(--duration, 20s) linear infinite;
+      will-change: transform;
+      transition: animation-play-state 0.3s;
+    }
+    .hero-marquee:hover .marquee-track {
+      animation-play-state: paused;
+    }
+    .hero-marquee .marquee-track.reverse {
+      animation-direction: reverse;
+    }
+    .hero-marquee .hm-item {
+      display: inline-block;
+      padding: 0 24px;
+      font-size: clamp(60px, 9vw, 140px);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: -3px;
+      line-height: 1.05;
+      white-space: nowrap;
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+    }
+    .hero-marquee .hm-item.hm-filled {
+      color: #fff;
+      -webkit-text-stroke: 0;
+    }
+    .hero-marquee .hm-item.hm-outline {
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255,255,255,0.22);
+    }
+
+    /* ====== TAGS SECTION ====== */
+    .tags-row {
+      padding: 40px 40px 0;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tag-pill {
+      padding: 8px 20px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: 0.3px;
+      transition: all 0.3s ease;
+      cursor: default;
+    }
+    .tag-pill:hover {
+      border-color: rgba(255,255,255,0.4);
+      color: rgba(255,255,255,0.85);
+    }
+
+    /* ====== BELOW HERO: Photography + SHOTS/APPROACH ====== */
+    .below-hero {
+      padding: 80px 40px 0;
+      position: relative;
+    }
+    .section-label-side {
+      font-size: 13px;
+      font-weight: 400;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.5px;
+      margin-bottom: 24px;
+    }
+    .big-heading-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .big-heading-stack h2 {
+      font-size: clamp(60px, 10vw, 140px);
+      font-weight: 800;
+      letter-spacing: -3px;
+      line-height: 1;
+      text-transform: uppercase;
+      color: #fff;
+      opacity: 0;
+      transform: translateY(50px);
+      transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .big-heading-stack h2.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .big-heading-stack h2:nth-child(2) {
+      transition-delay: 0.1s;
+    }
+
+    /* ====== DIVIDER WITH CROSSES ====== */
+    .divider-line {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 40px 40px;
+    }
+    .divider-line .cross {
+      font-size: 13px;
+      color: rgba(255,255,255,0.18);
+      flex-shrink: 0;
+    }
+    .divider-line .line {
+      flex: 1;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+    }
+
+    /* ====== DESCRIPTION TEXT ====== */
+    .description-section {
+      padding: 0 40px 80px;
+    }
+    .description-text {
+      font-size: clamp(18px, 2.2vw, 28px);
+      font-weight: 300;
+      line-height: 1.6;
+      color: rgba(255,255,255,0.7);
+      max-width: 640px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .description-text.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ====== IMAGE GALLERY ====== */
+    .gallery {
+      padding: 0 40px 40px;
+    }
+    .gallery-grid {
+      display: grid;
+      gap: 12px;
+    }
+    .gallery-grid.two-col {
+      grid-template-columns: 1fr 1fr;
+    }
+    .gallery-grid.single {
+      grid-template-columns: 1fr;
+    }
+    .gallery-grid.three-col {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+    .gallery-img {
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .gallery-img.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .gallery-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .gallery-img:hover img {
+      transform: scale(1.03);
+    }
+
+    /* ====== SECTION HEADING BLOCKS ====== */
+    .section-block {
+      padding: 80px 40px 0;
+    }
+    .section-block .section-label-side {
+      margin-bottom: 24px;
+    }
+
+    /* ====== MARQUEE (for section titles) ====== */
+    .marquee-wrapper {
+      overflow: hidden;
+      width: 100%;
+      white-space: nowrap;
+    }
+    .marquee-track {
+      display: inline-flex;
+      animation: marqueeScroll var(--duration, 20s) linear infinite;
+      will-change: transform;
+    }
+    .marquee-track.reverse { animation-direction: reverse; }
+    .marquee-track:hover { animation-play-state: paused; }
+    .marquee-item {
+      display: inline-block;
+      padding: 0 20px;
+      font-size: var(--font-size, 100px);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: -2px;
+      line-height: 1.1;
+      color: transparent;
+      -webkit-text-stroke: var(--stroke, 1.5px rgba(255,255,255,0.18));
+      transition: color 0.3s ease;
+    }
+    .marquee-item.filled {
+      color: #fff;
+      -webkit-text-stroke: 0;
+    }
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* ====== CTA FOOTER ====== */
+    .cta-section {
+      padding: 100px 0 40px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+    .cta-section .marquee-item.cta-filled {
+      color: #fff;
+      -webkit-text-stroke: 0;
+    }
+    .cta-section .marquee-item.cta-outline {
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255,255,255,0.25);
+    }
+    .cta-contact {
+      text-align: center;
+      padding: 48px 0;
+    }
+    .cta-contact a {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+      position: relative;
+      padding-bottom: 4px;
+      transition: color 0.3s ease;
+    }
+    .cta-contact a::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 100%; height: 1px;
+      background: rgba(255,255,255,0.25);
+      transition: background 0.3s ease;
+    }
+    .cta-contact a:hover { color: #fff; }
+    .cta-contact a:hover::after { background: #fff; }
+
+    /* ====== FOOTER ====== */
+    .footer {
+      padding: 28px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 11px;
+      color: rgba(255,255,255,0.25);
+    }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.25);
+      transition: color 0.3s ease;
+    }
+    .footer-links a:hover { color: rgba(255,255,255,0.6); }
+
+    /* ====== 3D INTERACTIVE GLAIRE TEXT ====== */
+    .glaire-3d-section {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    .glaire-3d-section.active {
+      opacity: 1;
+    }
+
+    .glaire-3d-container {
+      position: relative;
+      width: 80vw;
+      height: clamp(80px, 16vw, 240px);
+      transform-style: preserve-3d;
+      will-change: transform;
+      cursor: default;
+    }
+
+    /* Layered 3D depth text — all absolutely positioned from center */
+    .glaire-3d-layer {
+      font-size: clamp(80px, 16vw, 240px);
+      font-weight: 900;
+      letter-spacing: -6px;
+      text-transform: uppercase;
+      line-height: 1;
+      white-space: nowrap;
+      user-select: none;
+      pointer-events: none;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+    }
+
+    /* Deep shadow layer */
+    .glaire-3d-shadow {
+      color: transparent;
+      -webkit-text-stroke: 0;
+      text-shadow:
+        0 0 80px rgba(6, 182, 212, 0.15),
+        0 0 160px rgba(139, 92, 246, 0.1);
+      transform: translate(-50%, -50%) translateZ(-120px);
+    }
+
+    /* Back outline layer */
+    .glaire-3d-back {
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(255,255,255,0.06);
+      transform: translate(-50%, -50%) translateZ(-80px);
+    }
+
+    /* Mid layer */
+    .glaire-3d-mid {
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(255,255,255,0.12);
+      transform: translate(-50%, -50%) translateZ(-40px);
+      transition: -webkit-text-stroke 0.5s ease;
+    }
+
+    /* Front layer — main visible text */
+    .glaire-3d-front {
+      color: transparent;
+      -webkit-text-stroke: 2px rgba(255,255,255,0.25);
+      text-shadow:
+        0 0 30px rgba(6, 182, 212, 0.06),
+        0 0 60px rgba(139, 92, 246, 0.04);
+      transform: translate(-50%, -50%) translateZ(0px);
+      transition: color 0.4s ease, -webkit-text-stroke 0.4s ease, text-shadow 0.4s ease;
+    }
+
+    /* Hover glow intensify */
+    .glaire-3d-section:hover .glaire-3d-front {
+      color: rgba(255,255,255,0.06);
+      -webkit-text-stroke: 2px rgba(255,255,255,0.45);
+      text-shadow:
+        0 0 40px rgba(6, 182, 212, 0.25),
+        0 0 80px rgba(139, 92, 246, 0.18),
+        0 0 140px rgba(6, 182, 212, 0.08);
+    }
+    .glaire-3d-section:hover .glaire-3d-mid {
+      -webkit-text-stroke: 1.5px rgba(255,255,255,0.22);
+    }
+    .glaire-3d-section:hover .glaire-3d-shadow {
+      text-shadow:
+        0 0 120px rgba(6, 182, 212, 0.3),
+        0 0 220px rgba(139, 92, 246, 0.2);
+      transition: text-shadow 0.5s ease;
+    }
+
+    /* Radial glow behind text */
+    .glaire-glow-bg {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 50%;
+      height: 50%;
+      background: radial-gradient(ellipse, rgba(6, 182, 212, 0.05) 0%, rgba(139, 92, 246, 0.03) 40%, transparent 70%);
+      pointer-events: none;
+      filter: blur(50px);
+      opacity: 0.8;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .glaire-3d-section:hover .glaire-glow-bg {
+      opacity: 1.2;
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+
+    /* Floating particles */
+    .glaire-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .g-particle {
+      position: absolute;
+      border-radius: 50%;
+      animation: particleDrift var(--dur, 7s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      opacity: 0;
+    }
+    .g-particle.cyan {
+      background: rgba(6, 182, 212, 0.5);
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+    }
+    .g-particle.purple {
+      background: rgba(139, 92, 246, 0.5);
+      box-shadow: 0 0 8px rgba(139, 92, 246, 0.5);
+    }
+    .g-particle.white {
+      background: rgba(255,255,255,0.3);
+      box-shadow: 0 0 4px rgba(255,255,255,0.3);
+    }
+    @keyframes particleDrift {
+      0% {
+        transform: translateY(0) translateX(0) scale(0.5);
+        opacity: 0;
+      }
+      15% { opacity: 1; }
+      50% {
+        transform: translateY(calc(var(--dy, -60px))) translateX(calc(var(--dx, 30px))) scale(1.2);
+        opacity: 0.7;
+      }
+      85% { opacity: 1; }
+      100% {
+        transform: translateY(0) translateX(0) scale(0.5);
+        opacity: 0;
+      }
+    }
+
+    /* Horizontal scan line effect */
+    .glaire-scanline {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(6, 182, 212, 0.15), rgba(139, 92, 246, 0.1), transparent);
+      animation: scanMove 4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes scanMove {
+      0%, 100% { top: 20%; opacity: 0; }
+      10% { opacity: 1; }
+      50% { top: 80%; opacity: 0.6; }
+      90% { opacity: 1; }
+    }
+
+    /* ====== SCROLL REVEAL ====== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ====== RESPONSIVE ====== */
+    @media (max-width: 768px) {
+      .navbar { padding: 16px 20px; }
+      .hero-details { padding: 0 20px 40px; }
+      .hero-detail-label { min-width: 120px; font-size: 10px; }
+      .hero-detail-value { font-size: 12px; }
+      .tags-row { padding: 24px 20px 0; }
+      .below-hero { padding: 48px 20px 0; }
+      .divider-line { padding: 24px 20px; }
+      .description-section { padding: 0 20px 48px; }
+      .gallery { padding: 0 20px 24px; }
+      .gallery-grid.two-col,
+      .gallery-grid.three-col { grid-template-columns: 1fr; }
+      .section-block { padding: 48px 20px 0; }
+      .footer { padding: 20px; flex-direction: column; gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Grain -->
+  <div class="grain"></div>
+
+  <!-- Cursor -->
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- Loader -->
+  <div class="loader" id="loader">
+    <div class="loader-text" id="loaderText"></div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="navbar" id="navbar">
+    <div class="nav-logo"><span>SONANCE </span><span>STUDIO</span></div>
+    <button class="nav-menu-btn" id="menuOpenBtn">MENU</button>
+  </nav>
+
+  <!-- Menu Overlay -->
+  <div class="menu-overlay" id="menuOverlay">
+    <div class="menu-logo"><span>SONANCE </span><span>STUDIO</span></div>
+    <button class="close-btn" id="menuCloseBtn">CLOSE</button>
+    <ul class="menu-links">
+      <li><a href="#" style="--i:0">Work</a></li>
+      <li><a href="#" style="--i:1">About</a></li>
+      <li><a href="#" style="--i:2">Services</a></li>
+      <li><a href="#" style="--i:3">Contact</a></li>
+    </ul>
+  </div>
+
+  <!-- ==================== HERO ==================== -->
+  <div class="hero-outer" id="heroOuter">
+    <section class="hero" id="hero">
+      <div class="hero-image-wrapper" id="heroImageWrapper">
+        <img src="images/aQETTOKzbuEOMRweMNN1sMjGU.png" alt="Glaire — Neon escalator shot" />
+      </div>
+      <div class="hero-content">
+        <div class="hero-title">
+          <h1>GLAIRE</h1>
+        </div>
+        <div class="hero-details">
+          <div class="hero-detail-row">
+            <span class="hero-detail-label">EQUIPMENT</span>
+            <span class="hero-detail-value">Sony A7S III / Voigtländer Lenses / Rgb Light Panels</span>
+          </div>
+          <div class="hero-detail-row">
+            <span class="hero-detail-label">COLLAB</span>
+            <span class="hero-detail-value">City Savage (Brand) / Kai X (Editor)</span>
+          </div>
+          <div class="hero-detail-row">
+            <span class="hero-detail-label">CLIENT INDUSTRY</span>
+            <span class="hero-detail-value">Youth Streetwear / Lifestyle</span>
+          </div>
+        </div>
+      </div>
+      <!-- Hero Marquee Text -->
+      <div class="hero-marquee">
+        <div class="marquee-wrapper">
+          <div class="marquee-track" style="--duration: 12s;">
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+            <span class="hm-item hm-filled">LET'S MAKE</span>
+          </div>
+        </div>
+        <div class="marquee-wrapper">
+          <div class="marquee-track reverse" style="--duration: 14s;">
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+            <span class="hm-item hm-outline">ICONIC WORK</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-crosses">
+        <span class="cross">+</span>
+        <span class="cross">+</span>
+        <span class="cross">+</span>
+        <span class="cross">+</span>
+      </div>
+    </section>
+
+    <!-- 3D Interactive GLAIRE text (revealed as hero shrinks away) -->
+    <div class="glaire-3d-section" id="glaire3dSection">
+      <div class="glaire-glow-bg"></div>
+      <div class="glaire-particles" id="glaireParticles"></div>
+      <div class="glaire-scanline"></div>
+      <div class="glaire-3d-container" id="glaire3d">
+        <div class="glaire-3d-layer glaire-3d-shadow">GLAIRE</div>
+        <div class="glaire-3d-layer glaire-3d-back">GLAIRE</div>
+        <div class="glaire-3d-layer glaire-3d-mid">GLAIRE</div>
+        <div class="glaire-3d-layer glaire-3d-front">GLAIRE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAGS ==================== -->
+  <div class="tags-row reveal">
+    <span class="tag-pill">Streetwear</span>
+    <span class="tag-pill">Neon</span>
+    <span class="tag-pill">Urban</span>
+    <span class="tag-pill">Color theory</span>
+  </div>
+
+  <!-- ==================== PHOTOGRAPHY / SHOTS / APPROACH ==================== -->
+  <div class="below-hero">
+    <div class="section-label-side reveal">(Photography)</div>
+    <div class="big-heading-stack">
+      <h2>SHOTS</h2>
+      <h2>APPROACH</h2>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider-line">
+    <span class="cross">+</span>
+    <div class="line"></div>
+    <span class="cross">+</span>
+  </div>
+
+  <!-- Description -->
+  <div class="description-section">
+    <p class="description-text">Lens flares, handheld motion, neon ambient lighting, and POV-style framing.</p>
+  </div>
+
+  <!-- ==================== GALLERY ROW 1 ==================== -->
+  <div class="gallery">
+    <div class="gallery-grid single" style="margin-bottom: 12px;">
+      <div class="gallery-img"><img src="images/vAgaNP0IDK4ToDWNQDSJaoIPKM.png" alt="Glaire shot" /></div>
+    </div>
+    <div class="gallery-grid two-col" style="margin-bottom: 12px;">
+      <div class="gallery-img"><img src="images/tTzjNtBgZ5v20AB2PGKZfel0GF4.png" alt="Glaire shot" /></div>
+      <div class="gallery-img"><img src="images/TTokRkoN1PeFYcdQS53gpTZEsdQ.jpg" alt="Glaire shot" /></div>
+    </div>
+  </div>
+
+  <!-- ==================== CREATIVE VISION ==================== -->
+  <div class="section-block">
+    <div class="section-label-side reveal">(Vision)</div>
+    <div class="big-heading-stack">
+      <h2>CREATIVE</h2>
+      <h2>VISION</h2>
+    </div>
+  </div>
+
+  <div class="divider-line">
+    <span class="cross">+</span>
+    <div class="line"></div>
+    <span class="cross">+</span>
+  </div>
+
+  <div class="description-section">
+    <p class="description-text">A tribute to inner-city energy — the way streetlight and speed can elevate style.</p>
+  </div>
+
+  <!-- ==================== GALLERY ROW 2 ==================== -->
+  <div class="gallery">
+    <div class="gallery-grid two-col" style="margin-bottom: 12px;">
+      <div class="gallery-img"><img src="images/XRnXTutcAelN5JKjiGh5QLBA.png" alt="Glaire shot" /></div>
+      <div class="gallery-img"><img src="images/Ob8WOsyoJ6C2W74TMv6smksIqYI.png" alt="Glaire shot" /></div>
+    </div>
+    <div class="gallery-grid three-col" style="margin-bottom: 12px;">
+      <div class="gallery-img"><img src="images/XPEx6Pbu0Oc2zjk2Lfw0XvjbA.png" alt="Glaire shot" /></div>
+      <div class="gallery-img"><img src="images/Xi4rjVVVTC1L3InQbLkj2OQwidY.png" alt="Glaire shot" /></div>
+      <div class="gallery-img"><img src="images/vkP03VH9NZdCUypCxmBmXJb6d4.png" alt="Glaire shot" /></div>
+    </div>
+  </div>
+
+  <!-- ==================== POST PROCESSING ==================== -->
+  <div class="section-block">
+    <div class="section-label-side reveal">(Processing)</div>
+    <div class="big-heading-stack">
+      <h2>POST</h2>
+      <h2>PROCESING</h2>
+    </div>
+  </div>
+
+  <div class="divider-line">
+    <span class="cross">+</span>
+    <div class="line"></div>
+    <span class="cross">+</span>
+  </div>
+
+  <div class="description-section">
+    <p class="description-text">Saturated grading, flaring overlays, real-time speed ramps.</p>
+  </div>
+
+  <!-- ==================== GALLERY ROW 3 ==================== -->
+  <div class="gallery">
+    <div class="gallery-grid single">
+      <div class="gallery-img"><img src="images/tOE4mHJTLqKrnsdjaPwXhhOpn8I.png" alt="Glaire shot" /></div>
+    </div>
+  </div>
+
+  <!-- ==================== CTA ==================== -->
+  <section class="cta-section">
+    <!-- LET'S MAKE row -->
+    <div class="marquee-wrapper">
+      <div class="marquee-track" style="--duration: 14s;">
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+        <span class="marquee-item cta-filled" style="--font-size: clamp(48px,8vw,120px);">LET'S MAKE</span>
+      </div>
+    </div>
+    <!-- ICONIC WORK row -->
+    <div class="marquee-wrapper">
+      <div class="marquee-track reverse" style="--duration: 16s;">
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+        <span class="marquee-item cta-outline" style="--font-size: clamp(48px,8vw,120px);">ICONIC WORK</span>
+      </div>
+    </div>
+    <div class="cta-contact">
+      <a href="#">Contact Us</a>
+    </div>
+  </section>
+
+  <!-- ==================== FOOTER IMAGE ==================== -->
+  <div class="gallery" style="padding-bottom: 0;">
+    <div class="gallery-grid single">
+      <div class="gallery-img"><img src="images/33Q3JC66bmWIjhpE9aAedPWZhY.png" alt="Glaire shot" /></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="footer-links">
+      <a href="#">404</a>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+    </div>
+    <div>&copy; 2025 Sonance Studio. All Rights Reserved.</div>
+  </footer>
+
+  <script>
+    /* ====== LOADER ====== */
+    (function() {
+      const loader = document.getElementById('loader');
+      const lt = document.getElementById('loaderText');
+      'SONANCE STUDIO'.split('').forEach((c, i) => {
+        const s = document.createElement('span');
+        s.textContent = c === ' ' ? '\u00A0' : c;
+        s.style.animationDelay = `${i * 0.04}s`;
+        lt.appendChild(s);
+      });
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          loader.classList.add('hidden');
+          // Trigger hero animations after loader
+          setTimeout(() => {
+            document.getElementById('hero').classList.add('loaded');
+          }, 200);
+        }, 1200);
+      });
+    })();
+
+    /* ====== CUSTOM CURSOR ====== */
+    (function() {
+      const dot = document.getElementById('cursorDot');
+      const ring = document.getElementById('cursorRing');
+      let mx = 0, my = 0, rx = 0, ry = 0;
+
+      if (window.matchMedia('(pointer: fine)').matches) {
+        document.body.style.cursor = 'none';
+        document.querySelectorAll('a, button, .tag-pill, .gallery-img').forEach(el => el.style.cursor = 'none');
+      } else {
+        dot.style.display = 'none';
+        ring.style.display = 'none';
+      }
+
+      document.addEventListener('mousemove', e => {
+        mx = e.clientX; my = e.clientY;
+        dot.style.left = mx + 'px';
+        dot.style.top = my + 'px';
+        dot.style.transform = 'translate(-50%,-50%)';
+      });
+
+      (function loop() {
+        rx += (mx - rx) * 0.12;
+        ry += (my - ry) * 0.12;
+        ring.style.left = rx + 'px';
+        ring.style.top = ry + 'px';
+        requestAnimationFrame(loop);
+      })();
+
+      document.querySelectorAll('a, button, .tag-pill, .gallery-img').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+          ring.style.width = '56px'; ring.style.height = '56px';
+          ring.style.borderColor = 'rgba(255,255,255,0.7)';
+          dot.style.transform = 'translate(-50%,-50%) scale(0.5)';
+        });
+        el.addEventListener('mouseleave', () => {
+          ring.style.width = '40px'; ring.style.height = '40px';
+          ring.style.borderColor = 'rgba(255,255,255,0.4)';
+          dot.style.transform = 'translate(-50%,-50%) scale(1)';
+        });
+      });
+    })();
+
+    /* ====== MENU ====== */
+    (function() {
+      const ov = document.getElementById('menuOverlay');
+      document.getElementById('menuOpenBtn').addEventListener('click', () => {
+        ov.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      });
+      document.getElementById('menuCloseBtn').addEventListener('click', () => {
+        ov.classList.remove('active');
+        document.body.style.overflow = '';
+      });
+      ov.querySelectorAll('.menu-links a').forEach(a => {
+        a.addEventListener('click', () => {
+          ov.classList.remove('active');
+          document.body.style.overflow = '';
+        });
+      });
+    })();
+
+    /* ====== SCROLL REVEAL ====== */
+    (function() {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const delay = entry.target.getAttribute('data-delay') || 0;
+            setTimeout(() => entry.target.classList.add('visible'), parseInt(delay));
+          }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+
+      document.querySelectorAll('.reveal, .gallery-img, .big-heading-stack h2, .description-text').forEach(el => {
+        observer.observe(el);
+      });
+    })();
+
+    /* ====== HERO SCROLL-DRIVEN SHRINK / FADE-OUT ====== */
+    (function() {
+      const heroOuter = document.getElementById('heroOuter');
+      const heroWrapper = document.getElementById('heroImageWrapper');
+      const heroContent = document.querySelector('.hero-content');
+      const heroCrosses = document.querySelector('.hero-crosses');
+      const vh = window.innerHeight;
+
+      // How much extra scroll room we have (hero-outer height - 100vh)
+      // hero-outer is 180vh, so scrollable range = 80vh
+      const scrollRange = vh * 0.8;
+
+      // Max values for the effect
+      const maxScale = 0.88;         // shrink to 88%
+      const maxBorderRadius = 20;    // px
+      const maxInset = 40;           // px padding around card
+
+      function updateHeroShrink() {
+        const rect = heroOuter.getBoundingClientRect();
+        // How far we've scrolled past the top of heroOuter
+        const scrolled = -rect.top;
+        // Clamp progress between 0 and 1
+        const progress = Math.max(0, Math.min(1, scrolled / scrollRange));
+
+        // Eased progress for smoother feel
+        const ease = progress * progress * (3 - 2 * progress); // smoothstep
+
+        // Calculate values
+        const scale = 1 - (ease * (1 - maxScale));
+        const borderRadius = ease * maxBorderRadius;
+        const insetX = ease * maxInset;
+        const insetY = ease * (maxInset * 0.5);
+
+        // Apply to image wrapper
+        heroWrapper.style.transform = `scale(${scale})`;
+        heroWrapper.style.borderRadius = `${borderRadius}px`;
+        heroWrapper.style.left = `${insetX}px`;
+        heroWrapper.style.right = `${insetX}px`;
+        heroWrapper.style.top = `${insetY}px`;
+        heroWrapper.style.bottom = `${insetY}px`;
+
+        // Slightly fade content as it shrinks
+        const contentOpacity = 1 - (ease * 0.15);
+        heroContent.style.opacity = contentOpacity;
+        heroCrosses.style.opacity = contentOpacity;
+
+        requestAnimationFrame(updateHeroShrink);
+      }
+
+      updateHeroShrink();
+    })();
+
+    /* ====== GALLERY IMAGE STAGGERED REVEAL ====== */
+    (function() {
+      document.querySelectorAll('.gallery-grid').forEach(grid => {
+        const imgs = grid.querySelectorAll('.gallery-img');
+        imgs.forEach((img, i) => {
+          img.setAttribute('data-delay', i * 120);
+        });
+      });
+    })();
+
+    /* ====== MAGNETIC TAGS ====== */
+    (function() {
+      document.querySelectorAll('.tag-pill').forEach(tag => {
+        tag.addEventListener('mousemove', e => {
+          const r = tag.getBoundingClientRect();
+          const x = e.clientX - r.left - r.width / 2;
+          const y = e.clientY - r.top - r.height / 2;
+          tag.style.transform = `translate(${x * 0.2}px, ${y * 0.2}px)`;
+          tag.style.transition = 'transform 0.1s ease';
+        });
+        tag.addEventListener('mouseleave', () => {
+          tag.style.transform = '';
+          tag.style.transition = 'transform 0.4s ease';
+        });
+      });
+    })();
+
+    /* ====== 3D GLAIRE INTERACTIVE EFFECT ====== */
+    (function() {
+      const section = document.getElementById('glaire3dSection');
+      const container = document.getElementById('glaire3d');
+      const particlesEl = document.getElementById('glaireParticles');
+      const heroOuter = document.getElementById('heroOuter');
+
+      // Generate floating particles
+      const particleCount = 20;
+      const colors = ['cyan', 'purple', 'white', 'cyan', 'white'];
+      for (let i = 0; i < particleCount; i++) {
+        const p = document.createElement('div');
+        p.className = `g-particle ${colors[i % colors.length]}`;
+        const size = 2 + Math.random() * 4;
+        p.style.width = size + 'px';
+        p.style.height = size + 'px';
+        p.style.left = (10 + Math.random() * 80) + '%';
+        p.style.top = (20 + Math.random() * 60) + '%';
+        p.style.setProperty('--dur', (5 + Math.random() * 6) + 's');
+        p.style.setProperty('--delay', (Math.random() * 5) + 's');
+        p.style.setProperty('--dy', (-40 - Math.random() * 80) + 'px');
+        p.style.setProperty('--dx', (-30 + Math.random() * 60) + 'px');
+        particlesEl.appendChild(p);
+      }
+
+      // Mouse-tracking 3D tilt (document-level so it works through sticky hero)
+      let targetRotX = 0, targetRotY = 0;
+      let currentRotX = 0, currentRotY = 0;
+      let isActive = false;
+      let idleTime = 0;
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isActive) return;
+        const vw = window.innerWidth;
+        const vh2 = window.innerHeight;
+        const centerX = vw / 2;
+        const centerY = vh2 / 2;
+        const mouseX = e.clientX - centerX;
+        const mouseY = e.clientY - centerY;
+
+        // Rotate up to ±18 degrees
+        targetRotY = (mouseX / centerX) * 18;
+        targetRotX = -(mouseY / centerY) * 14;
+        idleTime = 0;
+      });
+
+      // Smooth interpolation + idle floating
+      let time = 0;
+      function animate3D() {
+        time += 0.008;
+        idleTime += 0.016;
+
+        // Gentle idle floating when no mouse movement (after 2 seconds)
+        let idleRotX = 0, idleRotY = 0;
+        if (idleTime > 2) {
+          const idleFactor = Math.min(1, (idleTime - 2) * 0.5);
+          idleRotX = Math.sin(time * 0.7) * 3 * idleFactor;
+          idleRotY = Math.cos(time * 0.5) * 5 * idleFactor;
+        }
+
+        const finalTargetX = targetRotX + idleRotX;
+        const finalTargetY = targetRotY + idleRotY;
+
+        currentRotX += (finalTargetX - currentRotX) * 0.06;
+        currentRotY += (finalTargetY - currentRotY) * 0.06;
+
+        container.style.transform =
+          `rotateX(${currentRotX}deg) rotateY(${currentRotY}deg)`;
+
+        requestAnimationFrame(animate3D);
+      }
+      animate3D();
+
+      // Show/hide based on scroll + control mouse tracking
+      function update3DVisibility() {
+        const rect = heroOuter.getBoundingClientRect();
+        const scrolled = -rect.top;
+        const vh = window.innerHeight;
+        const scrollRange = vh * 0.8;
+        const progress = Math.max(0, Math.min(1, scrolled / scrollRange));
+
+        // Show when scroll progress is above 25%
+        if (progress > 0.25) {
+          section.classList.add('active');
+          isActive = true;
+        } else {
+          section.classList.remove('active');
+          isActive = false;
+          targetRotX = 0;
+          targetRotY = 0;
+        }
+        requestAnimationFrame(update3DVisibility);
+      }
+      update3DVisibility();
+    })();
+
+    /* ====== MARQUEE SCROLL SKEW ====== */
+    (function() {
+      let lastScroll = 0;
+      const tracks = document.querySelectorAll('.marquee-track');
+
+      (function loop() {
+        const cur = window.scrollY;
+        const vel = (cur - lastScroll) * 0.2;
+        lastScroll = cur;
+        const skew = Math.max(-4, Math.min(4, vel * 0.12));
+        tracks.forEach(t => t.style.transform = `skewX(${skew}deg)`);
+        requestAnimationFrame(loop);
+      })();
+    })();
+  </script>
+</body>
+</html>
